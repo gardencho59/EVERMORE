@@ -18,8 +18,6 @@ constexpr std::size_t kStatCount = static_cast<std::size_t>(StatType::Count);
 
 struct StatBlock
 {
-    std::array<int, kStatCount> values_{};
-
     int Get(StatType type) const
     {
         return values_.at(static_cast<std::size_t>(type));
@@ -29,10 +27,13 @@ struct StatBlock
     {
         values_.at(static_cast<std::size_t>(type)) = value;
     }
+
+private:
+    std::array<int, kStatCount> values_{};
 };
 
 struct UnitStats
 {
     int level = 1;
-    StatBlock baseStats_;
+    StatBlock baseStats;
 };

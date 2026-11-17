@@ -7,7 +7,7 @@
 
 struct UnitDefinition
 {
-    UnitDefinitionId id_;
-    std::string name_;
-    UnitStats stats_;
+    UnitDefinitionId id;
+    std::string name;
+    UnitStats stats;
 };

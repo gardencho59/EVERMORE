@@ -17,13 +17,13 @@ int main()
 
     const auto& knight = database.GetUnitDefinition(UnitDefinitionId(10));
 
-    std::cout << "Definition ID: " << knight.id_.Value() << "\n";
-    std::cout << "Name : " << knight.name_ << "\n";
-    std::cout << "STR " << knight.stats_.baseStats_.Get(StatType::Strength) << " INT "
-              << knight.stats_.baseStats_.Get(StatType::Intelligence) << " VIT "
-              << knight.stats_.baseStats_.Get(StatType::Vitality) << " TEC "
-              << knight.stats_.baseStats_.Get(StatType::Technique) << " AGI "
-              << knight.stats_.baseStats_.Get(StatType::Agility) << '\n';
+    std::cout << "Definition ID: " << knight.id.Value() << "\n";
+    std::cout << "Name : " << knight.name << "\n";
+    std::cout << "STR " << knight.stats.baseStats.Get(StatType::Strength) << " INT "
+              << knight.stats.baseStats.Get(StatType::Intelligence) << " VIT "
+              << knight.stats.baseStats.Get(StatType::Vitality) << " TEC "
+              << knight.stats.baseStats.Get(StatType::Technique) << " AGI "
+              << knight.stats.baseStats.Get(StatType::Agility) << '\n';
 
     return 0;
 }
