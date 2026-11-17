@@ -14,11 +14,11 @@ const UnitDefinition& GameDatabase::GetUnitDefinition(UnitDefinitionId id) const
 
 bool GameDatabase::RegisterUnitDefinition(const UnitDefinition& definition)
 {
-    if (!definition.id_.IsValid())
+    if (!definition.id.IsValid())
     {
         return false;
     }
 
-    auto result = unitDefinitionData_.emplace(definition.id_, definition);
+    auto result = unitDefinitionData_.emplace(definition.id, definition);
     return result.second;
 }

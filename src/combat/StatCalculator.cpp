@@ -52,11 +52,11 @@ CombatStats CalculateCombatStats(const UnitStats& stats)
 {
     CombatStats combatStats;
 
-    const double strength = stats.baseStats_.Get(StatType::Strength);
-    const double intelligence = stats.baseStats_.Get(StatType::Intelligence);
-    const double vitality = stats.baseStats_.Get(StatType::Vitality);
-    const double technique = stats.baseStats_.Get(StatType::Technique);
-    const double agility = stats.baseStats_.Get(StatType::Agility);
+    const double strength = stats.baseStats.Get(StatType::Strength);
+    const double intelligence = stats.baseStats.Get(StatType::Intelligence);
+    const double vitality = stats.baseStats.Get(StatType::Vitality);
+    const double technique = stats.baseStats.Get(StatType::Technique);
+    const double agility = stats.baseStats.Get(StatType::Agility);
 
     if (strength < 0 || intelligence < 0 || vitality < 0 || technique < 0 || agility < 0)
     {

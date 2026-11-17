@@ -13,13 +13,13 @@ void TestLoadSampleDefinitions()
 
     const auto& knight = database.GetUnitDefinition(UnitDefinitionId{10});
 
-    assert(knight.name_ == "Sample Knight");
+    assert(knight.name == "Sample Knight");
 
     const std::array<int, kStatCount> statValues{6, 12, 9, 8, 10};
 
     for (std::size_t index = 0; index < kStatCount; ++index)
     {
-        assert(knight.stats_.baseStats_.values_[index] == statValues[index]);
+        assert(knight.stats.baseStats.Get(static_cast<StatType>(index)) == statValues[index]);
     }
 }
 
@@ -36,7 +36,7 @@ void TestDuplicatedId()
 
     const auto& knight = database.GetUnitDefinition(UnitDefinitionId{10});
 
-    assert(knight.name_ == "Sample Knight");
+    assert(knight.name == "Sample Knight");
 }
 
 void TestInvalidId()

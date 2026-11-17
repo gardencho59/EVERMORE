@@ -14,6 +14,8 @@ add_library(evermore_core STATIC
     src/combat/StatCalculator.cpp
     src/combat/CombatState.cpp
     src/combat/TurnScheduler.cpp
+    src/combat/ActionResolver.cpp
+    src/combat/TargetResolver.cpp
 )
 
 target_include_directories(evermore_core
