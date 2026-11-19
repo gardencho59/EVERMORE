@@ -1,3 +1,5 @@
+#include <utility>
+
 #include <evermore/combat/TargetResolver.h>
 
 TargetValidationResult TargetResolver::Validate(
@@ -6,25 +8,20 @@ TargetValidationResult TargetResolver::Validate(
     const TargetRule& rule,
     std::span<const CombatUnitId> requestedTargets) const
 {
-    TargetValidationResult result;
-
     const CombatUnit* actor = state.FindUnit(actorId);
     if (!actor)
     {
-        result.error = ActionError::InvalidActor;
-        return result;
+        return {.error = ActionError::InvalidActor};
     }
 
     if (actor->IsIncapacitated())
     {
-        result.error = ActionError::ActorIncapcitated;
-        return result;
+        return {.error = ActionError::ActorIncapcitated};
     }
 
     if (!actor->CanAct())
     {
-        result.error = ActionError::ActorCannotAct;
-        return result;
+        return {.error = ActionError::ActorCannotAct};
     }
 
     const std::size_t targetCount = requestedTargets.size();
@@ -33,8 +30,7 @@ TargetValidationResult TargetResolver::Validate(
     case TargetSelection::Single:
         if (targetCount != 1)
         {
-            result.error = ActionError::InvalidTargetCount;
-            return result;
+            return {.error = ActionError::InvalidTargetCount};
         }
         break;
 
@@ -42,20 +38,20 @@ TargetValidationResult TargetResolver::Validate(
         if (rule.minTargets <= 0 || rule.maxTargets <= 0 || rule.minTargets > rule.maxTargets
             || targetCount < rule.minTargets || targetCount > rule.maxTargets)
         {
-            result.error = ActionError::InvalidTargetCount;
-            return result;
+            return {.error = ActionError::InvalidTargetCount};
         }
         break;
 
-    case TargetSelection::All:
-        result.resolvedTargets = GetValidTargets(state, actorId, rule);
+    case TargetSelection::All: {
+        auto targets = GetValidTargets(state, actorId, rule);
 
-        if (result.resolvedTargets.empty())
+        if (targets.empty())
         {
-            result.error = ActionError::InvalidTarget;
+            return {.error = ActionError::InvalidTarget};
         }
 
-        return result;
+        return {.resolvedTargets = std::move(targets)};
+    }
     }
 
     for (const auto& targetId : requestedTargets)
@@ -64,15 +60,13 @@ TargetValidationResult TargetResolver::Validate(
 
         if (!target)
         {
-            result.error = ActionError::InvalidTarget;
-            return result;
+            return {.error = ActionError::InvalidTarget};
         }
 
         const auto error = ValidateTarget(*actor, *target, rule);
         if (error != ActionError::None)
         {
-            result.error = error;
-            return result;
+            return {.error = error};
         }
     }
 
@@ -82,14 +76,12 @@ TargetValidationResult TargetResolver::Validate(
         {
             if (requestedTargets[i] == requestedTargets[j])
             {
-                result.error = ActionError::InvalidTarget;
-                return result;
+                return {.error = ActionError::InvalidTarget};
             }
         }
     }
 
-    result.resolvedTargets.assign(requestedTargets.begin(), requestedTargets.end());
-    return result;
+    return {.resolvedTargets = {requestedTargets.begin(), requestedTargets.end()}};
 }
 
 std::vector<CombatUnitId> TargetResolver::GetValidTargets(const CombatState& state,

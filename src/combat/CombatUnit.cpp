@@ -6,8 +6,12 @@
 #include <evermore/combat/CombatUnit.h>
 #include <evermore/combat/StatCalculator.h>
 
-CombatUnit::CombatUnit(CombatUnitId unitId, TeamId teamId, UnitStats stats, UnitResources resources)
-    : id_(unitId), team_(teamId), stats_(stats), resources_(resources)
+CombatUnit::CombatUnit(CombatUnitId unitId,
+                       TeamId teamId,
+                       UnitStats stats,
+                       UnitResources resources,
+                       std::vector<SkillId> equippedSkills)
+    : id_(unitId), team_(teamId), stats_(stats), resources_(resources), equippedSkills_(equippedSkills)
 {
     if (!id_.IsValid())
     {
@@ -140,6 +144,16 @@ int CombatUnit::ApplyApDelta(int delta)
 CombatStats CombatUnit::GetCombatStats() const
 {
     return CalculateCombatStats(stats_);
+}
+
+bool CombatUnit::HasEquippedSkill(const SkillId Id) const
+{
+    const auto it = std::find(equippedSkills_.begin(), equippedSkills_.end(), Id);
+    if (it == equippedSkills_.end())
+    {
+        return false;
+    }
+    return true;
 }
 
 int CombatUnit::GetShield() const noexcept

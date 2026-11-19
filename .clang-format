@@ -10,6 +10,7 @@ AccessModifierOffset: -4
 ColumnLimit: 100
 AllowShortRecordOnASingleLine: Empty
 AllowShortFunctionsOnASingleLine: Empty
+AllowShortLambdasOnASingleLine: None
 
 BreakBeforeBinaryOperators: NonAssignment
 BinPackArguments: false

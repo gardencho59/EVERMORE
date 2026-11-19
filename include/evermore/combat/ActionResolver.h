@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include <evermore/combat/ActionError.h>
 #include <evermore/combat/CombatAction.h>
 #include <evermore/combat/CombatState.h>
@@ -15,7 +17,17 @@ struct ActionValidationResult
     }
 };
 
-struct ActionPrepareResult {};
+struct ActionPrepareResult
+{
+    ActionError error = ActionError::None;
+    std::vector<CombatUnitId> resolvedTargets;
+    int apCost = 0;
+
+    bool IsValid() const noexcept
+    {
+        return error == ActionError::None;
+    }
+};
 
 class ActionResolver
 {
@@ -26,5 +38,5 @@ public:
 
     ActionPrepareResult Prepare(const CombatState& state,
                                 const GameDatabase& database,
-                                const CombatAction& aciton) const;
+                                const CombatAction& action) const;
 };

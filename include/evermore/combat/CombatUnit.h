@@ -15,7 +15,11 @@ struct UnitResources
 class CombatUnit
 {
 public:
-    CombatUnit(CombatUnitId unitId, TeamId teamId, UnitStats stats, UnitResources resources);
+    CombatUnit(CombatUnitId unitId,
+               TeamId teamId,
+               UnitStats stats,
+               UnitResources resources,
+               std::vector<SkillId> equippedSkills = {});
 
     CombatUnitId GetId() const noexcept;
     TeamId GetTeam() const noexcept;
@@ -39,6 +43,8 @@ public:
 
     CombatStats GetCombatStats() const;
 
+    bool HasEquippedSkill(const SkillId Id) const;
+
 private:
     CombatUnitId id_;
     TeamId team_;
@@ -47,8 +53,9 @@ private:
 
     UnitResources resources_;
 
-    /*
     std::vector<SkillId> equippedSkills_;
+
+    /*
     std::vector<ActiveStatus> statuses_;
     */
 };

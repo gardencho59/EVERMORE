@@ -21,5 +21,7 @@ enum class ActionError
     InvalidTargetCount,
     InvalidTargetTeam,
     TargetIncapcitated,
-    TargetBlockedByTaunt
+    TargetBlockedByTaunt,
+
+    UnsupportedAction
 };
