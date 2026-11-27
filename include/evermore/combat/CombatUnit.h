@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include <evermore/combat/CombatStats.h>
 #include <evermore/core/StrongId.h>
 #include <evermore/data/UnitStats.h>

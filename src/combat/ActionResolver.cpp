@@ -1,7 +1,10 @@
 #include <vector>
 
 #include <evermore/combat/ActionResolver.h>
+#include <evermore/combat/CombatAction.h>
+#include <evermore/combat/CombatState.h>
 #include <evermore/combat/TargetResolver.h>
+#include <evermore/data/GameDatabase.h>
 
 namespace
 {

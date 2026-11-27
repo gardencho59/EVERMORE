@@ -1,6 +1,8 @@
 #include <utility>
 
+#include <evermore/combat/CombatState.h>
 #include <evermore/combat/TargetResolver.h>
+#include <evermore/combat/TargetRule.h>
 
 TargetValidationResult TargetResolver::Validate(
     const CombatState& state,

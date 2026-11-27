@@ -4,9 +4,10 @@
 #include <vector>
 
 #include <evermore/combat/ActionError.h>
-#include <evermore/combat/CombatState.h>
-#include <evermore/combat/TargetRule.h>
 #include <evermore/core/StrongId.h>
+
+class CombatState;
+struct TargetRule;
 
 struct TargetValidationResult
 {

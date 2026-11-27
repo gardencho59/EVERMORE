@@ -3,9 +3,11 @@
 #include <vector>
 
 #include <evermore/combat/ActionError.h>
-#include <evermore/combat/CombatAction.h>
-#include <evermore/combat/CombatState.h>
-#include <evermore/data/GameDatabase.h>
+#include <evermore/core/StrongId.h>
+
+struct CombatAction;
+class CombatState;
+class GameDatabase;
 
 struct ActionValidationResult
 {

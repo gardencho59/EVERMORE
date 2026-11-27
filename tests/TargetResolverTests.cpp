@@ -3,6 +3,7 @@
 
 #include <evermore/combat/CombatState.h>
 #include <evermore/combat/TargetResolver.h>
+#include <evermore/combat/TargetRule.h>
 
 CombatUnit MakeUnit(CombatUnitId::value_type id = 10, TeamId::value_type team = 1)
 {
