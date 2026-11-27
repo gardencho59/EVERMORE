@@ -16,6 +16,7 @@ add_library(evermore_core STATIC
     src/combat/TurnScheduler.cpp
     src/combat/ActionResolver.cpp
     src/combat/TargetResolver.cpp
+    src/combat/DamageResolver.cpp
 )
 
 target_include_directories(evermore_core
