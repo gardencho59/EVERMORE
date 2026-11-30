@@ -1,5 +1,5 @@
-#include <cassert>
 #include <array>
+#include <cassert>
 
 #include <evermore/combat/CombatUnit.h>
 #include <evermore/combat/DamageResolver.h>
@@ -136,7 +136,6 @@ void TestCalculatePartialEvadeTakesPrecedenceOverCritical()
     assert(roll.calculatedDamage == 13);
 }
 
-
 void TestCalculateMixedDamageUsesMatchingAttackAndDefense()
 {
     DamageResolver resolver;
@@ -161,6 +160,36 @@ void TestCalculateMixedDamageUsesMatchingAttackAndDefense()
     assert(roll.calculatedDamage == 50);
 }
 
+void TestDamageRollsMatchWithSameSeed()
+{
+    const DamageResolver resolver;
+    Random firstRandom{12345};
+    Random secondRandom{12345};
+
+    const CombatStats attackerStats{
+        .physicalAttack = 40,
+        .criticalChance = 0.25,
+    };
+    const CombatStats targetStats{.physicalDefense = 100};
+
+    const std::array components{
+        DamageComponent{.type = DamageType::Physical, .powerMultiplier = 1.0},
+    };
+    const DamageRequest request{
+        .components = components,
+        .canCritical = true,
+    };
+
+    for (int hit = 0; hit < 32; ++hit)
+    {
+        const auto first = resolver.Calculate(attackerStats, targetStats, request, firstRandom);
+        const auto second = resolver.Calculate(attackerStats, targetStats, request, secondRandom);
+
+        assert(first.outcome == second.outcome);
+        assert(first.calculatedDamage == second.calculatedDamage);
+    }
+}
+
 int main()
 {
     TestApplyDamageConsumeShieldBeforeHp();
@@ -170,4 +199,5 @@ int main()
     TestCalculateCriticalHitAppliesCriticalMultiplier();
     TestCalculatePartialEvadeTakesPrecedenceOverCritical();
     TestCalculateMixedDamageUsesMatchingAttackAndDefense();
+    TestDamageRollsMatchWithSameSeed();
 }

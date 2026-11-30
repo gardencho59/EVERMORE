@@ -303,7 +303,7 @@ void TestRejectingNextTurnWhenCombatEnds()
     assert(error == ActionError::None);
     assert(engine.GetPhase() == CombatPhase::Finished);
     assert(engine.GetCombatOutcome() == CombatOutcome::Victory);
-    
+
     engine.BeginNextTurn();
     assert(engine.GetPhase() == CombatPhase::Finished);
     assert(engine.GetCombatOutcome() == CombatOutcome::Victory);
@@ -386,6 +386,154 @@ void TestBasicAttackGrantsNoApOnPartialEvade()
     CheckBasicAttackApReward(12344, HitOutcome::PartialEvade, 0);
 }
 
+void TestBasicAttackApProgressionAndCap()
+{
+    const CombatUnitId playerId{10};
+    const CombatUnitId enemyId{20};
+    const TeamId playerTeam{1};
+    const TeamId enemyTeam{2};
+
+    const CombatUnit player = MakeUnit(playerId, playerTeam, 10, 1, 10000);
+    const CombatUnit enemy = MakeUnit(enemyId, enemyTeam, 10, 0, 10000);
+    const GameDatabase database;
+    const Random random{12345};
+
+    CombatEngine engine{{player, enemy}, database, random, playerTeam};
+    engine.InitializeCombat();
+    assert(engine.GetUnitAp(playerId) == 1);
+
+    const CombatAction playerAttack{
+        .actorId = playerId,
+        .data = BasicAttackAction{enemyId},
+    };
+    const CombatAction enemyAttack{
+        .actorId = enemyId,
+        .data = BasicAttackAction{playerId},
+    };
+
+    engine.BeginNextTurn();
+    assert(engine.GetActiveUnitId() == playerId);
+    assert(engine.GetUnitAp(playerId) == 2);
+
+    const auto firstAttackResult = engine.SubmitAction(playerAttack);
+    assert(firstAttackResult == ActionError::None);
+    assert(engine.GetUnitAp(playerId) == 3);
+
+    constexpr int maxAp = 7;
+    constexpr int turnLimit = 20;
+
+    for (int turn = 0; turn < turnLimit; ++turn)
+    {
+        const int playerApBeforeTurn = engine.GetUnitAp(playerId);
+
+        engine.BeginNextTurn();
+        const auto actorId = engine.GetActiveUnitId();
+        assert(actorId == playerId || actorId == enemyId);
+
+        const bool isPlayerTurn = actorId == playerId;
+        const bool startsAtCap = isPlayerTurn && playerApBeforeTurn == maxAp;
+
+        if (startsAtCap)
+        {
+            assert(engine.GetUnitAp(playerId) == maxAp);
+        }
+
+        const auto result = engine.SubmitAction(isPlayerTurn ? playerAttack : enemyAttack);
+        assert(result == ActionError::None);
+
+        if (startsAtCap)
+        {
+            assert(engine.GetUnitAp(playerId) == maxAp);
+            return;
+        }
+    }
+
+    assert(false && "Expected a player turn starting at the AP cap");
+}
+
+void TestCombatReplaysSameResultsWithSameSeed()
+{
+    struct TurnResult
+    {
+        CombatUnitId actorId;
+        int playerAp;
+        int enemyAp;
+
+        bool operator==(const TurnResult&) const = default;
+    };
+
+    struct ReplayResult
+    {
+        std::vector<TurnResult> turns;
+        CombatOutcome outcome = CombatOutcome::Ongoing;
+
+        bool operator==(const ReplayResult&) const = default;
+    };
+
+    const auto runCombat = [](std::uint32_t seed)
+    {
+        const CombatUnitId playerId{10};
+        const CombatUnitId enemyId{20};
+        const TeamId playerTeam{1};
+        const TeamId enemyTeam{2};
+        const GameDatabase database;
+        const Random random{seed};
+
+        CombatEngine engine{
+            {MakeUnit(playerId, playerTeam, 50, 1), MakeUnit(enemyId, enemyTeam, 50)},
+            database,
+            random,
+            playerTeam,
+        };
+        engine.InitializeCombat();
+
+        ReplayResult replay;
+        int playerTurns = 0;
+        int enemyTurns = 0;
+        constexpr int turnLimit = 50;
+
+        for (int turn = 0; turn < turnLimit && engine.GetCombatOutcome() == CombatOutcome::Ongoing;
+             ++turn)
+        {
+            engine.BeginNextTurn();
+            const auto actorId = engine.GetActiveUnitId();
+            assert(actorId == playerId || actorId == enemyId);
+
+            const bool isPlayerTurn = actorId == playerId;
+            const CombatUnitId targetId = isPlayerTurn ? enemyId : playerId;
+            const auto error = engine.SubmitAction({
+                .actorId = actorId.value(),
+                .data = BasicAttackAction{targetId},
+            });
+            assert(error == ActionError::None);
+
+            if (isPlayerTurn)
+            {
+                ++playerTurns;
+            }
+            else
+            {
+                ++enemyTurns;
+            }
+
+            replay.turns.push_back({
+                .actorId = actorId.value(),
+                .playerAp = engine.GetUnitAp(playerId),
+                .enemyAp = engine.GetUnitAp(enemyId),
+            });
+        }
+
+        replay.outcome = engine.GetCombatOutcome();
+        assert(playerTurns > 1 && enemyTurns > 1);
+        assert(replay.outcome == CombatOutcome::Victory || replay.outcome == CombatOutcome::Defeat);
+        return replay;
+    };
+
+    const auto first = runCombat(12345);
+    const auto second = runCombat(12345);
+    assert(first == second);
+}
+
 int main()
 {
     TestBasicAttackEndsCombatWithVictory();
@@ -400,4 +548,6 @@ int main()
     TestRejectingUnsupportedSkillPreservesCurrentTurn();
     TestBasicAttackGrantsOneApOnNormalHit();
     TestBasicAttackGrantsNoApOnPartialEvade();
+    TestBasicAttackApProgressionAndCap();
+    TestCombatReplaysSameResultsWithSameSeed();
 }
