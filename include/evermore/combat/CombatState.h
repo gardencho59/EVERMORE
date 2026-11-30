@@ -25,7 +25,9 @@ public:
 
     std::span<const CombatUnit> GetAllUnits() const;
     std::vector<CombatUnitId> GetUnitsByTeam(TeamId team) const;
+
     CombatPhase GetPhase() const noexcept;
+    void SetPhase(const CombatPhase phase) noexcept;
 
 private:
     std::vector<CombatUnit> units_;

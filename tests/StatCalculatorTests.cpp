@@ -72,7 +72,7 @@ void TestZeroStats()
 void TestMaxHpRounding()
 {
     UnitStats stats{};
-    stats.baseStats_.Set(StatType::Vitality, 5);
+    stats.baseStats.Set(StatType::Vitality, 5);
 
     assert(CalculateCombatStats(stats).maxHp == 69);
 }
@@ -81,7 +81,7 @@ void TestMaxHpPreservesInterpolationPrecision()
 {
     UnitStats stats{};
     stats.level = 2;
-    stats.baseStats_.Set(StatType::Vitality, 5);
+    stats.baseStats.Set(StatType::Vitality, 5);
 
     assert(CalculateCombatStats(stats).maxHp == 74);
 }
@@ -89,7 +89,7 @@ void TestMaxHpPreservesInterpolationPrecision()
 void TestStrengthContribution()
 {
     UnitStats stats{};
-    stats.baseStats_.Set(StatType::Strength, 25);
+    stats.baseStats.Set(StatType::Strength, 25);
     const CombatStats result = CalculateCombatStats(stats);
 
     assert(std::abs(result.physicalAttack - 55.0) < 1e-9);
@@ -99,7 +99,7 @@ void TestStrengthContribution()
 void TestIntelligenceContribution()
 {
     UnitStats stats{};
-    stats.baseStats_.Set(StatType::Intelligence, 25);
+    stats.baseStats.Set(StatType::Intelligence, 25);
     const CombatStats result = CalculateCombatStats(stats);
 
     assert(std::abs(result.magicAttack - 55.0) < 1e-9);
@@ -109,7 +109,7 @@ void TestIntelligenceContribution()
 void TestVitalityDefenseContribution()
 {
     UnitStats stats{};
-    stats.baseStats_.Set(StatType::Vitality, 35);
+    stats.baseStats.Set(StatType::Vitality, 35);
     const CombatStats result = CalculateCombatStats(stats);
 
     assert(std::abs(result.physicalDefense - 100.0) < 1e-9);
@@ -119,7 +119,7 @@ void TestVitalityDefenseContribution()
 void TestSpeedFormula()
 {
     UnitStats stats{};
-    stats.baseStats_.Set(StatType::Agility, 12);
+    stats.baseStats.Set(StatType::Agility, 12);
 
     assert(std::abs(CalculateCombatStats(stats).speed - 176.0) < 1e-9);
 }
@@ -127,7 +127,7 @@ void TestSpeedFormula()
 void TestCriticalChanceFormula()
 {
     UnitStats stats{};
-    stats.baseStats_.Set(StatType::Technique, 35);
+    stats.baseStats.Set(StatType::Technique, 35);
 
     assert(std::abs(CalculateCombatStats(stats).criticalChance - 0.39) < 1e-9);
 }
@@ -135,8 +135,8 @@ void TestCriticalChanceFormula()
 void TestAccuracyAndEvasionScores()
 {
     UnitStats stats{};
-    stats.baseStats_.Set(StatType::Technique, 100);
-    stats.baseStats_.Set(StatType::Agility, 100);
+    stats.baseStats.Set(StatType::Technique, 100);
+    stats.baseStats.Set(StatType::Agility, 100);
     const CombatStats result = CalculateCombatStats(stats);
 
     assert(std::abs(result.accuracyScore - 50.0) < 1e-9);
@@ -154,7 +154,7 @@ void TestNegativeStatsRejected()
     for (const StatType type : statTypes)
     {
         UnitStats stats{};
-        stats.baseStats_.Set(type, -1);
+        stats.baseStats.Set(type, -1);
         bool caught = false;
 
         try

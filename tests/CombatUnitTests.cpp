@@ -7,7 +7,7 @@
 UnitStats MakeStats(int vitality = 9)
 {
     UnitStats stats{};
-    stats.baseStats_.Set(StatType::Vitality, vitality);
+    stats.baseStats.Set(StatType::Vitality, vitality);
     return stats;
 }
 
