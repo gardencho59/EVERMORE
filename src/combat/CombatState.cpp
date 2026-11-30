@@ -68,3 +68,8 @@ CombatPhase CombatState::GetPhase() const noexcept
 {
     return phase_;
 }
+
+void CombatState::SetPhase(const CombatPhase phase) noexcept
+{
+    phase_ = phase;
+}

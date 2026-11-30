@@ -11,7 +11,7 @@ public:
     explicit GameDatabase();
 
     const UnitDefinition& GetUnitDefinition(UnitDefinitionId id) const;
-    const SkillDefinition* findSkillDefinition(SkillId id) const;
+    const SkillDefinition* FindSkillDefinition(SkillId id) const;
 
     bool RegisterUnitDefinition(const UnitDefinition& definition);
     bool RegisterSkillDefinition(const SkillDefinition& definition);

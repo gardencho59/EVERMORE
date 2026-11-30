@@ -39,7 +39,7 @@ ActionPrepareResult ValidateAction(const CombatState& state,
                                    const CombatUnit& actor,
                                    const SkillAction& action)
 {
-    const auto* definition = database.findSkillDefinition(action.skillId);
+    const auto* definition = database.FindSkillDefinition(action.skillId);
     if (definition == nullptr)
     {
         return {.error = ActionError::InvalidSkill};

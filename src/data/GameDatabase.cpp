@@ -12,7 +12,7 @@ const UnitDefinition& GameDatabase::GetUnitDefinition(UnitDefinitionId id) const
     return unitDefinitionData_.at(id);
 }
 
-const SkillDefinition* GameDatabase::findSkillDefinition(SkillId id) const
+const SkillDefinition* GameDatabase::FindSkillDefinition(SkillId id) const
 {
     const auto it = skillDefinitionData_.find(id);
     if (it == skillDefinitionData_.end())

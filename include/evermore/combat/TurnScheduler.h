@@ -39,6 +39,7 @@ public:
     std::vector<CombatUnitId> PreviewTurns(std::size_t count) const;
 
     VirtualTime GetCurrentTime() const noexcept;
+    std::optional<CombatUnitId> GetActiveTurn() const noexcept;
 
 private:
     std::optional<std::size_t> FindNextEntryIndex() const;

@@ -234,3 +234,8 @@ VirtualTime TurnScheduler::GetCurrentTime() const noexcept
 {
     return currentTime_;
 }
+
+std::optional<CombatUnitId> TurnScheduler::GetActiveTurn() const noexcept
+{
+    return activeTurn_;
+}
