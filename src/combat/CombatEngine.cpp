@@ -2,7 +2,7 @@
 
 #include <evermore/combat/ActionError.h>
 #include <evermore/combat/CombatEngine.h>
-#include <evermore/combat/DamageResolver.h>
+#include <evermore/combat/EffectResolver.h>
 
 CombatEngine::CombatEngine(std::vector<CombatUnit> units,
                            const GameDatabase& database,
@@ -134,38 +134,35 @@ void CombatEngine::CommitAction(ResolvedAction& resolvedAction)
 {
     state_.SetPhase(CombatPhase::ResolvingAction);
 
-    const DamageResolver damageResolver;
-
     const auto actorId = resolvedAction.actorId;
     CombatUnit* actor = state_.FindUnit(actorId);
 
-    for (CombatUnitId targetId : resolvedAction.targets)
+    const EffectGraph& basicAttack = actor->GetBasicAttack();
+    EffectContext context = {.executionId = resolvedAction.executionId,
+                             .sourceId = actorId,
+                             .targets = resolvedAction.targets};
+
+    EffectResolver resolver;
+    EffectExecutionResult result = resolver.Execute(state_, basicAttack, context, random_);
+
+    if (!result.hits.empty())
     {
-        CombatUnit* target = state_.FindUnit(targetId);
+        const HitResult& hit = result.hits.front();
 
-        const std::array components{
-            DamageComponent{.type = DamageType::Physical, .powerMultiplier = 1.0},
-        };
-        const DamageRequest request{.components = components};
-
-        const DamageRoll roll = damageResolver.Calculate(
-            actor->GetCombatStats(), target->GetCombatStats(), request, random_);
-        const DamageApplied applied = damageResolver.Apply(*target, roll);
-
-        if (applied.targetIncapacitated)
+        if (state_.FindUnit(hit.targetId)->IsIncapacitated())
         {
-            turnScheduler_.SetActive(targetId, false);
+            turnScheduler_.SetActive(hit.targetId, false);
         }
 
-        if (roll.outcome != HitOutcome::PartialEvade)
+        if (hit.outcome != HitOutcome::PartialEvade)
         {
             actor->ApplyApDelta(1);
         }
+    }
 
-        if (actor->IsIncapacitated())
-        {
-            turnScheduler_.SetActive(actorId, false);
-        }
+    if (actor->IsIncapacitated())
+    {
+        turnScheduler_.SetActive(actorId, false);
     }
 
     turnScheduler_.CompleteTurn(actorId);

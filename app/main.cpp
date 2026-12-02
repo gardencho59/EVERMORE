@@ -19,7 +19,8 @@ bool RegisterMonster(GameDatabase& database)
     monsterStats.Set(StatType::Technique, 6);
     monsterStats.Set(StatType::Agility, 6);
 
-    UnitDefinition Monster(monsterId, monsterName, UnitStats{9, monsterStats});
+    UnitDefinition Monster(
+        monsterId, monsterName, UnitStats{9, monsterStats}, CombatUnit::MakeDefaultBasicAttack());
     return database.RegisterUnitDefinition(Monster);
 }
 
@@ -42,8 +43,10 @@ int main()
     const TeamId playerTeam{1};
     const TeamId enemyTeam{2};
 
-    CombatUnit knight{playerId, playerTeam, knightDefinition.stats, {}};
-    CombatUnit monster{enemyId, enemyTeam, monsterDefinition.stats, {}};
+    CombatUnit knight{
+        playerId, playerTeam, knightDefinition.stats, {}, knightDefinition.basicAttack};
+    CombatUnit monster{
+        enemyId, enemyTeam, monsterDefinition.stats, {}, monsterDefinition.basicAttack};
 
     knight.ApplyHpDelta(knight.GetMaxHp());
     monster.ApplyHpDelta(monster.GetMaxHp());

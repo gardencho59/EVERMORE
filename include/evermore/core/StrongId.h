@@ -44,6 +44,7 @@ struct TeamTag {};
 struct SkillTag {};
 struct ItemInstanceTag {};
 struct ActionExecutionTag {};
+struct StatusTag {};
 
 using UnitDefinitionId = StrongId<UnitDefinitionTag>;
 using CombatUnitId = StrongId<CombatUnitTag>;
@@ -51,3 +52,4 @@ using TeamId = StrongId<TeamTag>;
 using SkillId = StrongId<SkillTag>;
 using ItemInstanceId = StrongId<ItemInstanceTag>;
 using ActionExecutionId = StrongId<ActionExecutionTag>;
+using StatusId = StrongId<StatusTag>;

@@ -2,16 +2,20 @@
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 #include <evermore/combat/CombatUnit.h>
+#include <evermore/combat/EffectSpec.h>
 #include <evermore/combat/StatCalculator.h>
 
 CombatUnit::CombatUnit(CombatUnitId unitId,
                        TeamId teamId,
                        UnitStats stats,
                        UnitResources resources,
+                       EffectGraph basicAttack,
                        std::vector<SkillId> equippedSkills)
-    : id_(unitId), team_(teamId), stats_(stats), resources_(resources), equippedSkills_(equippedSkills)
+    : id_(unitId), team_(teamId), stats_(stats), resources_(resources),
+      basicAttack_(std::move(basicAttack)), equippedSkills_(std::move(equippedSkills))
 {
     if (!id_.IsValid())
     {
@@ -156,9 +160,31 @@ bool CombatUnit::HasEquippedSkill(const SkillId Id) const
     return true;
 }
 
+EffectGraph CombatUnit::MakeDefaultBasicAttack()
+{
+    const EffectSpec attack{
+        .target = {
+            .team = TargetTeam::Enemy,
+            .targetMode = EffectTargetMode::Targeted,
+        },
+        .data = DamageEffect{
+            .components = {
+                {.type = DamageType::Physical, .powerMultiplier = 1.0},
+            },
+        },
+    };
+
+    return {.nodes = {attack}, .roots = {0}};
+}
+
 int CombatUnit::GetShield() const noexcept
 {
     return resources_.currentShield;
+}
+
+const EffectGraph& CombatUnit::GetBasicAttack() const noexcept
+{
+    return basicAttack_;
 }
 
 int CombatUnit::ApplyShieldDelta(int delta)
