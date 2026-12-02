@@ -5,7 +5,7 @@
 #include <evermore/combat/EffectResolver.h>
 #include <evermore/core/Random.h>
 
-CombatUnit MakeUnit(CombatUnitId id, TeamId team, int hp, int agility = 0, int shield = 0)
+CombatUnit MakeUnit(CombatUnitId id, TeamId team, int hp, int agility = 0, int shield = 0, std::vector<SkillId> skills = {})
 {
     UnitResources resources{};
     resources.currentHp = hp;
@@ -14,7 +14,7 @@ CombatUnit MakeUnit(CombatUnitId id, TeamId team, int hp, int agility = 0, int s
     UnitStats stats{};
     stats.baseStats.Set(StatType::Agility, agility);
 
-    return CombatUnit{id, team, stats, resources};
+    return CombatUnit{id, team, stats, resources, CombatUnit::MakeDefaultBasicAttack(), skills};
 }
 
 void TestExecuteAppliesOnlyRootEffectsToSelectedTarget()

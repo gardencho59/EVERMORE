@@ -20,3 +20,43 @@ bool LoadSampleDefinitions(GameDatabase& database)
 
     return database.RegisterUnitDefinition(sampleKnight);
 }
+
+bool RegisterSampleDamageSkill(GameDatabase& database)
+{
+    const SkillId skillId{100};
+
+    const TargetRule rule{
+        .team = TargetTeam::Enemy,
+        .selection = TargetSelection::Single,
+        .lifeState = TargetLifeState::Alive,
+    };
+
+    const EffectSpec attack{
+        .target =
+            EffectTarget{
+                .team = TargetTeam::Enemy,
+                .targetMode = EffectTargetMode::Targeted,
+            },
+        .data =
+            DamageEffect{
+                .components =
+                    {
+                        {.type = DamageType::Physical, .powerMultiplier = 2.0},
+                    },
+            },
+    };
+
+    const EffectGraph skillGraph{
+        .nodes = {attack},
+        .roots = {0},
+    };
+
+    SkillDefinition skillDefinition{
+        .id = skillId,
+        .apCost = 2,
+        .rule = rule,
+        .effects = skillGraph,
+    };
+
+    return database.RegisterSkillDefinition(skillDefinition);
+}

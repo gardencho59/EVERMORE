@@ -1,3 +1,4 @@
+#include <cassert>
 #include <vector>
 
 #include <evermore/combat/ActionError.h>
@@ -75,12 +76,6 @@ ActionError CombatEngine::SubmitAction(const CombatAction& action)
         return ActionError::CombatNotReady;
     }
 
-    // M1 only supports BasicAttackAction
-    if (!std::holds_alternative<BasicAttackAction>(action.data))
-    {
-        return ActionError::UnsupportedAction;
-    }
-
     const auto unitId = turnScheduler_.GetActiveTurn();
     if (!unitId.has_value())
     {
@@ -134,38 +129,15 @@ void CombatEngine::CommitAction(ResolvedAction& resolvedAction)
 {
     state_.SetPhase(CombatPhase::ResolvingAction);
 
-    const auto actorId = resolvedAction.actorId;
-    CombatUnit* actor = state_.FindUnit(actorId);
+    ExecuteResolvedAction(resolvedAction);
 
-    const EffectGraph& basicAttack = actor->GetBasicAttack();
-    EffectContext context = {.executionId = resolvedAction.executionId,
-                             .sourceId = actorId,
-                             .targets = resolvedAction.targets};
-
-    EffectResolver resolver;
-    EffectExecutionResult result = resolver.Execute(state_, basicAttack, context, random_);
-
-    if (!result.hits.empty())
+    if (state_.FindUnit(resolvedAction.actorId)->IsIncapacitated())
     {
-        const HitResult& hit = result.hits.front();
-
-        if (state_.FindUnit(hit.targetId)->IsIncapacitated())
-        {
-            turnScheduler_.SetActive(hit.targetId, false);
-        }
-
-        if (hit.outcome != HitOutcome::PartialEvade)
-        {
-            actor->ApplyApDelta(1);
-        }
+        turnScheduler_.SetActive(resolvedAction.actorId, false);
     }
 
-    if (actor->IsIncapacitated())
-    {
-        turnScheduler_.SetActive(actorId, false);
-    }
+    turnScheduler_.CompleteTurn(resolvedAction.actorId);
 
-    turnScheduler_.CompleteTurn(actorId);
     outcome_ = CheckCombatOutcome();
 
     switch (outcome_)
@@ -226,3 +198,75 @@ CombatOutcome CombatEngine::CheckCombatOutcome() const
 
     return CombatOutcome::Draw;
 }
+
+void CombatEngine::ExecuteResolvedAction(const ResolvedAction& resolvedAction)
+{
+    std::visit(
+        [this, &resolvedAction](const auto& action)
+        {
+            ExecuteAction(resolvedAction, action);
+        },
+        resolvedAction.action);
+};
+
+void CombatEngine::ExecuteAction(const ResolvedAction& resolvedAction,
+                                 const BasicAttackAction& action)
+{
+    const auto actorId = resolvedAction.actorId;
+    CombatUnit* actor = state_.FindUnit(actorId);
+
+    const EffectGraph& basicAttack = actor->GetBasicAttack();
+    EffectContext context = {.executionId = resolvedAction.executionId,
+                             .sourceId = actorId,
+                             .targets = resolvedAction.targets};
+
+    EffectResolver resolver;
+    EffectExecutionResult result = resolver.Execute(state_, basicAttack, context, random_);
+
+    if (!result.hits.empty())
+    {
+        const HitResult& hit = result.hits.front();
+
+        if (state_.FindUnit(hit.targetId)->IsIncapacitated())
+        {
+            turnScheduler_.SetActive(hit.targetId, false);
+        }
+
+        if (hit.outcome != HitOutcome::PartialEvade)
+        {
+            actor->ApplyApDelta(1);
+        }
+    }
+}
+
+void CombatEngine::ExecuteAction(const ResolvedAction& resolvedAction, const SkillAction& action)
+{
+    const auto actorId = resolvedAction.actorId;
+    CombatUnit* actor = state_.FindUnit(actorId);
+
+    const SkillDefinition* skill = database_.FindSkillDefinition(action.skillId);
+    assert(skill != nullptr);
+
+    const EffectGraph& graph = skill->effects;
+    EffectContext context = {.executionId = resolvedAction.executionId,
+                             .sourceId = actorId,
+                             .targets = resolvedAction.targets};
+
+    assert(actor->GetAp() >= resolvedAction.apCost);
+    actor->ApplyApDelta(-resolvedAction.apCost);
+
+    EffectResolver resolver;
+    EffectExecutionResult result = resolver.Execute(state_, graph, context, random_);
+
+    for (const HitResult& hit : result.hits)
+    {
+        if (state_.FindUnit(hit.targetId)->IsIncapacitated())
+        {
+            turnScheduler_.SetActive(hit.targetId, false);
+        }
+    }
+}
+
+void CombatEngine::ExecuteAction(const ResolvedAction& resolvedAction, const ItemAction& action) {}
+
+void CombatEngine::ExecuteAction(const ResolvedAction& resolvedAction, const FleeAction& action) {}

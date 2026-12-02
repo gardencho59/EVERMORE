@@ -41,13 +41,6 @@ EffectExecutionResult EffectResolver::Execute(CombatState& state,
 
         std::vector<CombatUnitId> targets = GetEffectTarget(state, node, context, random);
 
-        EffectContext effectContext{
-            .executionId = context.executionId,
-            .sourceId = context.sourceId,
-            .targets = targets,
-            .isCounterAttack = false,
-        };
-
         for (const auto targetId : targets)
         {
             CombatUnit* target = state.FindUnit(targetId);
@@ -60,7 +53,7 @@ EffectExecutionResult EffectResolver::Execute(CombatState& state,
             const HitResult result = std::visit(
                 [&](const auto& effect) -> HitResult
                 {
-                    return ApplyEffect(*state.FindUnit(effectContext.sourceId), *target, effect, random);
+                    return ApplyEffect(*state.FindUnit(context.sourceId), *target, effect, random);
                 },
                 node.data);
 
