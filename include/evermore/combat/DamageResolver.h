@@ -2,6 +2,8 @@
 
 #include <span>
 
+#include <evermore/data/Element.h>
+
 class CombatUnit;
 struct CombatStats;
 struct Random;
@@ -22,6 +24,7 @@ enum class HitOutcome
 struct DamageComponent
 {
     DamageType type;
+    Element element = Element::None;
     double powerMultiplier;
 };
 

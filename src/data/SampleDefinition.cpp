@@ -1,6 +1,7 @@
 
 #include <evermore/combat/CombatUnit.h>
 #include <evermore/data/Definition.h>
+#include <evermore/data/Element.h>
 #include <evermore/data/GameDatabase.h>
 #include <evermore/data/SampleDefinition.h>
 
@@ -15,8 +16,13 @@ bool LoadSampleDefinitions(GameDatabase& database)
     sampleStats.Set(StatType::Technique, 8);
     sampleStats.Set(StatType::Agility, 10);
 
-    UnitDefinition sampleKnight(
-        sampleId, sampleName, UnitStats{15, sampleStats}, CombatUnit::MakeDefaultBasicAttack());
+    UnitDefinition sampleKnight{
+        .id = sampleId,
+        .name = sampleName,
+        .stats = UnitStats{15, sampleStats},
+        .elements = {Element::Sun},
+        .basicAttack = CombatUnit::MakeDefaultBasicAttack(),
+    };
 
     return database.RegisterUnitDefinition(sampleKnight);
 }
@@ -41,7 +47,9 @@ bool RegisterSampleDamageSkill(GameDatabase& database)
             DamageEffect{
                 .components =
                     {
-                        {.type = DamageType::Physical, .powerMultiplier = 2.0},
+                        {.type = DamageType::Physical,
+                         .element = Element::Sun,
+                         .powerMultiplier = 2.0},
                     },
             },
     };

@@ -5,6 +5,7 @@
 #include <evermore/combat/CombatEngine.h>
 #include <evermore/combat/CombatUnit.h>
 #include <evermore/data/Definition.h>
+#include <evermore/data/Element.h>
 #include <evermore/data/GameDatabase.h>
 #include <evermore/data/SampleDefinition.h>
 
@@ -19,8 +20,13 @@ bool RegisterMonster(GameDatabase& database)
     monsterStats.Set(StatType::Technique, 6);
     monsterStats.Set(StatType::Agility, 6);
 
-    UnitDefinition Monster(
-        monsterId, monsterName, UnitStats{9, monsterStats}, CombatUnit::MakeDefaultBasicAttack());
+    UnitDefinition Monster{
+        .id = monsterId,
+        .name = monsterName,
+        .stats = UnitStats{9, monsterStats},
+        .elements = {Element::Water},
+        .basicAttack = CombatUnit::MakeDefaultBasicAttack(),
+    };
     return database.RegisterUnitDefinition(Monster);
 }
 
@@ -44,9 +50,9 @@ int main()
     const TeamId enemyTeam{2};
 
     CombatUnit knight{
-        playerId, playerTeam, knightDefinition.stats, {}, knightDefinition.basicAttack};
+        playerId, playerTeam, knightDefinition.stats, {}, knightDefinition.basicAttack, {}, knightDefinition.elements};
     CombatUnit monster{
-        enemyId, enemyTeam, monsterDefinition.stats, {}, monsterDefinition.basicAttack};
+        enemyId, enemyTeam, monsterDefinition.stats, {}, monsterDefinition.basicAttack, {}, monsterDefinition.elements};
 
     knight.ApplyHpDelta(knight.GetMaxHp());
     monster.ApplyHpDelta(monster.GetMaxHp());

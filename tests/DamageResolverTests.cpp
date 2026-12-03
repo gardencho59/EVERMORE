@@ -190,6 +190,50 @@ void TestDamageRollsMatchWithSameSeed()
     }
 }
 
+void TestElementalDamageUsesTargetResistance()
+{
+    struct DamageCase
+    {
+        Element attackElement;
+        int resistanceScore;
+        int expectedDamage;
+    };
+
+    const std::array testCases{
+        DamageCase{Element::None, 40, 100},
+        DamageCase{Element::Sun, 0, 100},
+        DamageCase{Element::Sun, 40, 67},
+        DamageCase{Element::Sun, -40, 122},
+        DamageCase{Element::Sun, 60, 59},
+    };
+
+    DamageResolver resolver;
+    const auto sunIndex = ToElementIndex(Element::Sun);
+    const CombatStats attackerStats{.physicalAttack = 200};
+
+    for (const auto test : testCases)
+    {
+        Random random{12345};
+
+        CombatStats targetStats{.physicalDefense = 100};
+        targetStats.resistance.at(sunIndex) = test.resistanceScore;
+
+        const std::array components{DamageComponent{
+            .type = DamageType::Physical,
+            .element = test.attackElement,
+            .powerMultiplier = 1.0,
+        }};
+        const DamageRequest request{
+            .components = components,
+            .canCritical = false,
+        };
+
+        const auto result = resolver.Calculate(attackerStats, targetStats, request, random);
+        assert(result.outcome == HitOutcome::Normal);
+        assert(result.calculatedDamage == test.expectedDamage);
+    }
+}
+
 int main()
 {
     TestApplyDamageConsumeShieldBeforeHp();
@@ -200,4 +244,5 @@ int main()
     TestCalculatePartialEvadeTakesPrecedenceOverCritical();
     TestCalculateMixedDamageUsesMatchingAttackAndDefense();
     TestDamageRollsMatchWithSameSeed();
+    TestElementalDamageUsesTargetResistance();
 }

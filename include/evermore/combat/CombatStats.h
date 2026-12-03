@@ -1,5 +1,8 @@
 #pragma once
 
+#include <array>
+#include <evermore/data/Element.h>
+
 struct CombatStats
 {
     int maxHp = 0;
@@ -15,4 +18,6 @@ struct CombatStats
 
     double accuracyScore = 0.0;
     double evasionScore = 0.0;
+
+    std::array<int, elementCount> resistance = {};
 };

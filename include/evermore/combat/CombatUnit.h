@@ -23,7 +23,8 @@ public:
                UnitStats stats,
                UnitResources resources,
                EffectGraph basicAttack = MakeDefaultBasicAttack(),
-               std::vector<SkillId> equippedSkills = {});
+               std::vector<SkillId> equippedSkills = {},
+               std::vector<Element> elements = {});
 
     CombatUnitId GetId() const noexcept;
     TeamId GetTeam() const noexcept;
@@ -60,6 +61,9 @@ private:
     UnitStats stats_;
 
     UnitResources resources_;
+
+    std::vector<Element> elements_;
+    std::array<int, elementCount> resistance_{};
 
     EffectGraph basicAttack_;
     std::vector<SkillId> equippedSkills_;
