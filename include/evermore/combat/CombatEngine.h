@@ -52,6 +52,13 @@ private:
     void CommitAction(ResolvedAction& resolvedAction);
     CombatOutcome CheckCombatOutcome() const;
 
+    void ExecuteResolvedAction(const ResolvedAction& resolvedAction);
+
+    void ExecuteAction(const ResolvedAction& resolvedAction, const BasicAttackAction& action);
+    void ExecuteAction(const ResolvedAction& resolvedAction, const SkillAction& action);
+    void ExecuteAction(const ResolvedAction& resolvedAction, const ItemAction& action);
+    void ExecuteAction(const ResolvedAction& resolvedAction, const FleeAction& action);
+
     CombatState state_;
     TurnScheduler turnScheduler_;
     ActionResolver actionResolver_;

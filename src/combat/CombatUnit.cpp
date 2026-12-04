@@ -1,17 +1,24 @@
 #include <algorithm>
+#include <bitset>
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 #include <evermore/combat/CombatUnit.h>
+#include <evermore/combat/EffectSpec.h>
 #include <evermore/combat/StatCalculator.h>
 
 CombatUnit::CombatUnit(CombatUnitId unitId,
                        TeamId teamId,
                        UnitStats stats,
                        UnitResources resources,
-                       std::vector<SkillId> equippedSkills)
-    : id_(unitId), team_(teamId), stats_(stats), resources_(resources), equippedSkills_(equippedSkills)
+                       EffectGraph basicAttack,
+                       std::vector<SkillId> equippedSkills,
+                       std::vector<Element> elements)
+    : id_(unitId), team_(teamId), stats_(stats), resources_(resources),
+      elements_(std::move(elements)), basicAttack_(std::move(basicAttack)),
+      equippedSkills_(std::move(equippedSkills))
 {
     if (!id_.IsValid())
     {
@@ -71,6 +78,30 @@ CombatUnit::CombatUnit(CombatUnitId unitId,
     if (resources_.currentShield < 0)
     {
         throw std::invalid_argument("Shield cannot be negative");
+    }
+
+    if (elements_.size() == 1 && elements_.front() == Element::None)
+    {
+        return;
+    }
+
+    std::bitset<elementCount> appliedElements;
+
+    for (const auto element : elements_)
+    {
+        const auto index = ToElementIndex(element);
+        if (appliedElements.test(index))
+        {
+            continue;
+        }
+
+        appliedElements.set(index);
+        const auto& profile = elementResistanceTable.at(index);
+
+        for (std::size_t i = 0; i < resistance_.size(); ++i)
+        {
+            resistance_[i] += profile[i];
+        }
     }
 }
 
@@ -143,7 +174,9 @@ int CombatUnit::ApplyApDelta(int delta)
 
 CombatStats CombatUnit::GetCombatStats() const
 {
-    return CalculateCombatStats(stats_);
+    CombatStats stats = CalculateCombatStats(stats_);
+    stats.resistance = resistance_;
+    return stats;
 }
 
 bool CombatUnit::HasEquippedSkill(const SkillId Id) const
@@ -156,9 +189,34 @@ bool CombatUnit::HasEquippedSkill(const SkillId Id) const
     return true;
 }
 
+EffectGraph CombatUnit::MakeDefaultBasicAttack()
+{
+    const EffectSpec attack{
+        .target =
+            {
+                .team = TargetTeam::Enemy,
+                .targetMode = EffectTargetMode::Targeted,
+            },
+        .data =
+            DamageEffect{
+                .components =
+                    {
+                        {.type = DamageType::Physical, .powerMultiplier = 1.0},
+                    },
+            },
+    };
+
+    return {.nodes = {attack}, .roots = {0}};
+}
+
 int CombatUnit::GetShield() const noexcept
 {
     return resources_.currentShield;
+}
+
+const EffectGraph& CombatUnit::GetBasicAttack() const noexcept
+{
+    return basicAttack_;
 }
 
 int CombatUnit::ApplyShieldDelta(int delta)

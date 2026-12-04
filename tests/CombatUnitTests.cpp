@@ -249,6 +249,31 @@ void TestInvalidStatsRejected()
     assert(caught);
 }
 
+void TestElementResistanceAggregation()
+{
+    const auto makeUnit = [](std::vector<Element> elements)
+    {
+        return CombatUnit{
+            CombatUnitId{10},
+            TeamId{1},
+            MakeStats(),
+            UnitResources{},
+            CombatUnit::MakeDefaultBasicAttack(),
+            {},
+            std::move(elements),
+        };
+    };
+
+    const std::array<int, elementCount> zeroResistance{};
+    const auto sunIndex = ToElementIndex(Element::Sun);
+
+    assert(makeUnit({Element::None}).GetCombatStats().resistance == zeroResistance);
+    assert(makeUnit({}).GetCombatStats().resistance == zeroResistance);
+    assert(makeUnit({Element::Sun, Element::Sun}).GetCombatStats().resistance.at(sunIndex) == 40);
+    assert(makeUnit({Element::Sun, Element::Frost}).GetCombatStats().resistance.at(sunIndex) == 60);
+    assert(makeUnit({Element::Sun, Element::Water}).GetCombatStats().resistance.at(sunIndex) == 0);
+}
+
 int main()
 {
     TestDamageAndIndependence();
@@ -265,4 +290,5 @@ int main()
     TestInitialStateGetters();
     TestCombatStatsIntegration();
     TestInvalidStatsRejected();
+    TestElementResistanceAggregation();
 }

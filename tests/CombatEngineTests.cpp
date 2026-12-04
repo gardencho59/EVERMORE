@@ -4,8 +4,15 @@
 
 #include <evermore/combat/CombatEngine.h>
 #include <evermore/combat/DamageResolver.h>
+#include <evermore/data/SampleDefinition.h>
 
-CombatUnit MakeUnit(CombatUnitId id, TeamId team, int hp, int agility = 0, int shield = 0)
+CombatUnit MakeUnit(CombatUnitId id,
+                    TeamId team,
+                    int hp,
+                    int agility = 0,
+                    int shield = 0,
+                    std::vector<SkillId> skills = {},
+                    std::vector<Element> elements = {})
 {
     UnitResources resources{};
     resources.currentHp = hp;
@@ -14,7 +21,8 @@ CombatUnit MakeUnit(CombatUnitId id, TeamId team, int hp, int agility = 0, int s
     UnitStats stats{};
     stats.baseStats.Set(StatType::Agility, agility);
 
-    return CombatUnit{id, team, stats, resources};
+    return CombatUnit{
+        id, team, stats, resources, CombatUnit::MakeDefaultBasicAttack(), skills, elements};
 }
 
 void TestBasicAttackEndsCombatWithVictory()
@@ -309,7 +317,7 @@ void TestRejectingNextTurnWhenCombatEnds()
     assert(engine.GetCombatOutcome() == CombatOutcome::Victory);
 }
 
-void TestRejectingUnsupportedSkillPreservesCurrentTurn()
+void TestRejectingUnknownSkillPreservesCurrentTurn()
 {
     const CombatUnitId playerId{10};
     const CombatUnitId enemyId{20};
@@ -330,7 +338,7 @@ void TestRejectingUnsupportedSkillPreservesCurrentTurn()
         .data = SkillAction{SkillId{1}, {enemyId}},
     };
     const auto skillError = engine.SubmitAction(skill);
-    assert(skillError == ActionError::UnsupportedAction);
+    assert(skillError == ActionError::InvalidSkill);
 
     const CombatAction attack{
         .actorId = playerId,
@@ -393,8 +401,8 @@ void TestBasicAttackApProgressionAndCap()
     const TeamId playerTeam{1};
     const TeamId enemyTeam{2};
 
-    const CombatUnit player = MakeUnit(playerId, playerTeam, 10, 1, 10000);
-    const CombatUnit enemy = MakeUnit(enemyId, enemyTeam, 10, 0, 10000);
+    const CombatUnit player = MakeUnit(playerId, playerTeam, 55, 1);
+    const CombatUnit enemy = MakeUnit(enemyId, enemyTeam, 55, 0);
     const GameDatabase database;
     const Random random{12345};
 
@@ -534,6 +542,134 @@ void TestCombatReplaysSameResultsWithSameSeed()
     assert(first == second);
 }
 
+void TestSkillConsumesApAndDefeatsTarget()
+{
+    const CombatUnitId playerId{10};
+    const CombatUnitId enemyId{20};
+
+    const TeamId playerTeam{1};
+    const TeamId enemyTeam{2};
+
+    const SkillId skillId{100};
+
+    CombatUnit player = MakeUnit(playerId, playerTeam, 10, 1, 0, {skillId});
+    CombatUnit enemy = MakeUnit(enemyId, enemyTeam, 1);
+
+    GameDatabase database;
+    const Random random(12345);
+
+    const bool registered = RegisterSampleDamageSkill(database);
+    assert(registered);
+
+    CombatEngine engine{{player, enemy}, database, random, playerTeam};
+
+    engine.InitializeCombat();
+    engine.BeginNextTurn();
+    assert(engine.GetUnitAp(playerId) == 2);
+
+    const CombatAction attack{
+        .actorId = playerId,
+        .data = SkillAction{.skillId = skillId, .targetIds = {enemyId}},
+    };
+
+    const auto error = engine.SubmitAction(attack);
+
+    assert(error == ActionError::None);
+    assert(engine.GetUnitAp(playerId) == 0);
+    assert(engine.GetPhase() == CombatPhase::Finished);
+    assert(engine.GetCombatOutcome() == CombatOutcome::Victory);
+}
+
+void TestElementalSkillDamageUsesTargetResistance()
+{
+    const auto runAgainst = [](std::vector<Element> enemyElements) -> CombatOutcome
+    {
+        const CombatUnitId playerId{10};
+        const CombatUnitId enemyId{20};
+
+        const TeamId playerTeam{1};
+        const TeamId enemyTeam{2};
+
+        const SkillId skillId{100};
+
+        CombatUnit player = MakeUnit(playerId, playerTeam, 10, 1, 0, {skillId});
+        CombatUnit enemy = MakeUnit(enemyId, enemyTeam, 8, 0, 0, {}, enemyElements);
+
+        GameDatabase database;
+        const Random random(12345);
+
+        const bool registered = RegisterSampleDamageSkill(database);
+        assert(registered);
+
+        CombatEngine engine{{player, enemy}, database, random, playerTeam};
+
+        engine.InitializeCombat();
+        engine.BeginNextTurn();
+        assert(engine.GetUnitAp(playerId) == 2);
+
+        const CombatAction attack{
+            .actorId = playerId,
+            .data = SkillAction{.skillId = skillId, .targetIds = {enemyId}},
+        };
+
+        const auto error = engine.SubmitAction(attack);
+        assert(error == ActionError::None);
+        return engine.GetCombatOutcome();
+    };
+
+    assert(runAgainst({}) == CombatOutcome::Victory);
+    assert(runAgainst({Element::Sun}) == CombatOutcome::Ongoing);
+}
+
+void TestShieldExpiresAtStartOfOwnersTurn()
+{
+    const CombatUnitId playerId{10};
+    const CombatUnitId enemyId{20};
+    const CombatUnitId allyId{30};
+
+    const TeamId playerTeam{1};
+    const TeamId enemyTeam{2};
+
+    const SkillId shieldSkillId{102};
+
+    CombatUnit player = MakeUnit(playerId, playerTeam, 1, 1, 100, {shieldSkillId});
+    CombatUnit enemy = MakeUnit(enemyId, enemyTeam, 55, 0);
+    CombatUnit ally = MakeUnit(allyId, playerTeam, 1, 0);
+
+    GameDatabase database;
+    const Random random(12345);
+
+    const bool registered = RegisterSampleShieldSkill(database);
+    assert(registered);
+
+    CombatEngine engine{{player, enemy}, database, random, playerTeam};
+
+    engine.InitializeCombat();
+    engine.BeginNextTurn();
+    assert(engine.GetActiveUnitId() == playerId);
+
+    const CombatAction playerAttack{
+        .actorId = playerId,
+        .data = BasicAttackAction{enemyId},
+    };
+
+    auto error = engine.SubmitAction(playerAttack);
+    assert(error == ActionError::None);
+    assert(engine.GetCombatOutcome() == CombatOutcome::Ongoing);
+
+    engine.BeginNextTurn();
+    assert(engine.GetActiveUnitId() == enemyId);
+
+    const CombatAction enemyAttack{
+        .actorId = enemyId,
+        .data = BasicAttackAction{playerId},
+    };
+
+    error = engine.SubmitAction(enemyAttack);
+    assert(error == ActionError::None);
+    assert(engine.GetCombatOutcome() == CombatOutcome::Defeat);
+}
+
 int main()
 {
     TestBasicAttackEndsCombatWithVictory();
@@ -545,9 +681,12 @@ int main()
     TestCombatStartsFinishedWhenNeitherTeamHasLivingUnits();
     TestSkipIncapacitatedUnit();
     TestRejectingNextTurnWhenCombatEnds();
-    TestRejectingUnsupportedSkillPreservesCurrentTurn();
+    TestRejectingUnknownSkillPreservesCurrentTurn();
     TestBasicAttackGrantsOneApOnNormalHit();
     TestBasicAttackGrantsNoApOnPartialEvade();
     TestBasicAttackApProgressionAndCap();
     TestCombatReplaysSameResultsWithSameSeed();
+    TestSkillConsumesApAndDefeatsTarget();
+    TestElementalSkillDamageUsesTargetResistance();
+    TestShieldExpiresAtStartOfOwnersTurn();
 }

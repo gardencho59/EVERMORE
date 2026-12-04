@@ -3,6 +3,7 @@
 #include <vector>
 
 #include <evermore/combat/CombatStats.h>
+#include <evermore/combat/EffectSpec.h>
 #include <evermore/core/StrongId.h>
 #include <evermore/data/UnitStats.h>
 
@@ -21,7 +22,9 @@ public:
                TeamId teamId,
                UnitStats stats,
                UnitResources resources,
-               std::vector<SkillId> equippedSkills = {});
+               EffectGraph basicAttack = MakeDefaultBasicAttack(),
+               std::vector<SkillId> equippedSkills = {},
+               std::vector<Element> elements = {});
 
     CombatUnitId GetId() const noexcept;
     TeamId GetTeam() const noexcept;
@@ -33,6 +36,7 @@ public:
     int GetMaxAp() const noexcept;
 
     int GetShield() const noexcept;
+    const EffectGraph& GetBasicAttack() const noexcept;
 
     bool IsIncapacitated() const noexcept;
     bool CanAct() const noexcept;
@@ -47,7 +51,10 @@ public:
 
     bool HasEquippedSkill(const SkillId Id) const;
 
+    static EffectGraph MakeDefaultBasicAttack();
+
 private:
+
     CombatUnitId id_;
     TeamId team_;
 
@@ -55,6 +62,10 @@ private:
 
     UnitResources resources_;
 
+    std::vector<Element> elements_;
+    std::array<int, elementCount> resistance_{};
+
+    EffectGraph basicAttack_;
     std::vector<SkillId> equippedSkills_;
 
     /*

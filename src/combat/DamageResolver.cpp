@@ -6,6 +6,7 @@
 #include <evermore/combat/CombatUnit.h>
 #include <evermore/combat/DamageResolver.h>
 #include <evermore/core/Random.h>
+#include <evermore/data/Element.h>
 
 namespace
 {
@@ -64,7 +65,18 @@ DamageRoll DamageResolver::Calculate(const CombatStats& attacker,
         const double baseDamage = attack * component.powerMultiplier;
         const double defenseMultiplier = 100.0 / (100.0 + defense);
 
-        damageAfterDefense += baseDamage * defenseMultiplier;
+        const int resistanceScore = component.element == Element::None
+                                        ? 0
+                                        : target.resistance.at(ToElementIndex(component.element));
+
+        const double resistanceRate =
+            resistanceScore > 0
+                ? 0.75 * resistanceScore / (50 + resistanceScore)
+                : -0.5 * std::abs(resistanceScore) / (50 + std::abs(resistanceScore));
+
+        const double elementDamageMultiplier = 1.0 - resistanceRate;
+
+        damageAfterDefense += baseDamage * defenseMultiplier * elementDamageMultiplier;
     }
 
     const HitOutcome outcome = RollHitOutcome(attacker, target, request.canCritical, random);

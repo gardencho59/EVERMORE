@@ -18,6 +18,8 @@ add_library(evermore_core STATIC
     src/combat/TargetResolver.cpp
     src/combat/DamageResolver.cpp
     src/combat/CombatEngine.cpp
+    src/combat/EffectResolver.cpp
+    src/combat/HealResolver.cpp
 )
 
 target_include_directories(evermore_core
