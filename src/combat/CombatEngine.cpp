@@ -64,6 +64,7 @@ void CombatEngine::BeginNextTurn()
     {
         return;
     }
+    unit->ClearShield();
     unit->ApplyApDelta(1);
 
     state_.SetPhase(CombatPhase::WaitingForAction);

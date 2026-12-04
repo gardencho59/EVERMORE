@@ -1,3 +1,7 @@
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+#include <type_traits>
 #include <variant>
 #include <vector>
 
@@ -26,6 +30,41 @@ const HitResult ApplyEffect(CombatUnit& actor,
             .actualHpDamage = applied.actualHpDamage,
             .outcome = roll.outcome};
 }
+
+const HealResult ApplyEffect(CombatUnit& actor, CombatUnit& target, const HealEffect& effect)
+{
+    HealResolver resolver;
+
+    const double roundedHeal =
+        std::round(effect.baseAmount + actor.GetCombatStats().magicAttack * effect.healMultiplier);
+
+    if (!std::isfinite(roundedHeal) || roundedHeal < 0.0
+        || roundedHeal > std::numeric_limits<int>::max())
+    {
+        throw std::invalid_argument("Invalid healing amount");
+    }
+
+    const int healAmount = static_cast<int>(roundedHeal);
+
+    return resolver.Apply(target, healAmount);
+}
+
+const ShieldResult ApplyEffect(CombatUnit& actor, CombatUnit& target, const ShieldEffect& effect)
+{
+    const double roundedShield = std::round(
+        effect.baseAmount + actor.GetCombatStats().magicAttack * effect.shieldMultiplier);
+
+    if (!std::isfinite(roundedShield) || roundedShield < 0.0
+        || roundedShield > std::numeric_limits<int>::max())
+    {
+        throw std::invalid_argument("Invalid shield amount");
+    }
+
+    const int shieldAmount = static_cast<int>(roundedShield);
+    const int actualShield = target.ApplyShieldDelta(shieldAmount);
+
+    return {.targetId = target.GetId(), .actualShield = actualShield};
+}
 }; // namespace
 
 EffectExecutionResult EffectResolver::Execute(CombatState& state,
@@ -43,6 +82,7 @@ EffectExecutionResult EffectResolver::Execute(CombatState& state,
 
         for (const auto targetId : targets)
         {
+            CombatUnit* source = state.FindUnit(context.sourceId);
             CombatUnit* target = state.FindUnit(targetId);
 
             if (target->IsIncapacitated())
@@ -50,14 +90,26 @@ EffectExecutionResult EffectResolver::Execute(CombatState& state,
                 continue;
             }
 
-            const HitResult result = std::visit(
-                [&](const auto& effect) -> HitResult
+            std::visit(
+                [&](const auto& effect)
                 {
-                    return ApplyEffect(*state.FindUnit(context.sourceId), *target, effect, random);
+                    using Effect = std::decay_t<decltype(effect)>;
+
+                    if constexpr (std::is_same_v<Effect, DamageEffect>)
+                    {
+                        executionResult.hits.push_back(
+                            ApplyEffect(*source, *target, effect, random));
+                    }
+                    else if constexpr (std::is_same_v<Effect, HealEffect>)
+                    {
+                        executionResult.heals.push_back(ApplyEffect(*source, *target, effect));
+                    }
+                    else if constexpr (std::is_same_v<Effect, ShieldEffect>)
+                    {
+                        executionResult.shields.push_back(ApplyEffect(*source, *target, effect));
+                    }
                 },
                 node.data);
-
-            executionResult.hits.push_back(result);
         }
     }
 

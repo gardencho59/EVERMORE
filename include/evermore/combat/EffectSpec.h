@@ -4,8 +4,8 @@
 #include <variant>
 #include <vector>
 
-#include <evermore/combat/TargetRule.h>
 #include <evermore/combat/DamageResolver.h>
+#include <evermore/combat/TargetRule.h>
 #include <evermore/core/StrongId.h>
 
 struct DamageEffect
@@ -15,7 +15,14 @@ struct DamageEffect
 
 struct HealEffect
 {
-    float healMultiplier = 1.0f;
+    int baseAmount = 0;
+    double healMultiplier = 1.0;
+};
+
+struct ShieldEffect
+{
+    int baseAmount = 0;
+    double shieldMultiplier = 1.0;
 };
 
 struct ApplyStatusEffect
@@ -87,10 +94,9 @@ struct EffectTarget
     int targetCount = 0;
 };
 
-using EffectData = std::variant<DamageEffect>;
+using EffectData = std::variant<DamageEffect, HealEffect, ShieldEffect>;
 
 /*
-HealEffect,
 ApplyStatusEffect,
 RemoveStatusEffect,
 ModifyApEffect,

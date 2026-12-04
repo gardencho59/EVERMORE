@@ -68,3 +68,79 @@ bool RegisterSampleDamageSkill(GameDatabase& database)
 
     return database.RegisterSkillDefinition(skillDefinition);
 }
+
+bool RegisterSampleHealSkill(GameDatabase& database)
+{
+    const SkillId skillId{101};
+
+    const TargetRule rule{
+        .team = TargetTeam::Ally,
+        .selection = TargetSelection::Single,
+        .lifeState = TargetLifeState::Alive,
+    };
+
+    const EffectSpec heal{
+        .target =
+            EffectTarget{
+                .team = TargetTeam::Ally,
+                .targetMode = EffectTargetMode::Targeted,
+            },
+        .data =
+            HealEffect{
+                .baseAmount = 5,
+                .healMultiplier = 0.5,
+            },
+    };
+
+    const EffectGraph skillGraph{
+        .nodes = {heal},
+        .roots = {0},
+    };
+
+    SkillDefinition skillDefinition{
+        .id = skillId,
+        .apCost = 2,
+        .rule = rule,
+        .effects = skillGraph,
+    };
+
+    return database.RegisterSkillDefinition(skillDefinition);
+}
+
+bool RegisterSampleShieldSkill(GameDatabase& database)
+{
+    const SkillId skillId{102};
+
+    const TargetRule rule{
+        .team = TargetTeam::Ally,
+        .selection = TargetSelection::Single,
+        .lifeState = TargetLifeState::Alive,
+    };
+
+    const EffectSpec shield{
+        .target =
+            EffectTarget{
+                .team = TargetTeam::Ally,
+                .targetMode = EffectTargetMode::Targeted,
+            },
+        .data =
+            ShieldEffect{
+                .baseAmount = 10,
+                .shieldMultiplier = 1.0,
+            },
+    };
+
+    const EffectGraph skillGraph{
+        .nodes = {shield},
+        .roots = {0},
+    };
+
+    SkillDefinition skillDefinition{
+        .id = skillId,
+        .apCost = 2,
+        .rule = rule,
+        .effects = skillGraph,
+    };
+
+    return database.RegisterSkillDefinition(skillDefinition);
+}

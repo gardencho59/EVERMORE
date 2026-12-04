@@ -401,8 +401,8 @@ void TestBasicAttackApProgressionAndCap()
     const TeamId playerTeam{1};
     const TeamId enemyTeam{2};
 
-    const CombatUnit player = MakeUnit(playerId, playerTeam, 10, 1, 10000);
-    const CombatUnit enemy = MakeUnit(enemyId, enemyTeam, 10, 0, 10000);
+    const CombatUnit player = MakeUnit(playerId, playerTeam, 55, 1);
+    const CombatUnit enemy = MakeUnit(enemyId, enemyTeam, 55, 0);
     const GameDatabase database;
     const Random random{12345};
 
@@ -621,6 +621,55 @@ void TestElementalSkillDamageUsesTargetResistance()
     assert(runAgainst({Element::Sun}) == CombatOutcome::Ongoing);
 }
 
+void TestShieldExpiresAtStartOfOwnersTurn()
+{
+    const CombatUnitId playerId{10};
+    const CombatUnitId enemyId{20};
+    const CombatUnitId allyId{30};
+
+    const TeamId playerTeam{1};
+    const TeamId enemyTeam{2};
+
+    const SkillId shieldSkillId{102};
+
+    CombatUnit player = MakeUnit(playerId, playerTeam, 1, 1, 100, {shieldSkillId});
+    CombatUnit enemy = MakeUnit(enemyId, enemyTeam, 55, 0);
+    CombatUnit ally = MakeUnit(allyId, playerTeam, 1, 0);
+
+    GameDatabase database;
+    const Random random(12345);
+
+    const bool registered = RegisterSampleShieldSkill(database);
+    assert(registered);
+
+    CombatEngine engine{{player, enemy}, database, random, playerTeam};
+
+    engine.InitializeCombat();
+    engine.BeginNextTurn();
+    assert(engine.GetActiveUnitId() == playerId);
+
+    const CombatAction playerAttack{
+        .actorId = playerId,
+        .data = BasicAttackAction{enemyId},
+    };
+
+    auto error = engine.SubmitAction(playerAttack);
+    assert(error == ActionError::None);
+    assert(engine.GetCombatOutcome() == CombatOutcome::Ongoing);
+
+    engine.BeginNextTurn();
+    assert(engine.GetActiveUnitId() == enemyId);
+
+    const CombatAction enemyAttack{
+        .actorId = enemyId,
+        .data = BasicAttackAction{playerId},
+    };
+
+    error = engine.SubmitAction(enemyAttack);
+    assert(error == ActionError::None);
+    assert(engine.GetCombatOutcome() == CombatOutcome::Defeat);
+}
+
 int main()
 {
     TestBasicAttackEndsCombatWithVictory();
@@ -639,4 +688,5 @@ int main()
     TestCombatReplaysSameResultsWithSameSeed();
     TestSkillConsumesApAndDefeatsTarget();
     TestElementalSkillDamageUsesTargetResistance();
+    TestShieldExpiresAtStartOfOwnersTurn();
 }

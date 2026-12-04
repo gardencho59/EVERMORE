@@ -2,8 +2,9 @@
 
 #include <vector>
 
-#include <evermore/core/StrongId.h>
 #include <evermore/combat/DamageResolver.h>
+#include <evermore/combat/HealResolver.h>
+#include <evermore/core/StrongId.h>
 
 class CombatState;
 class Random;
@@ -31,13 +32,18 @@ struct HitResult
     HitOutcome outcome;
 };
 
-struct HealResult {};
+struct ShieldResult
+{
+    CombatUnitId targetId;
+
+    int actualShield = 0;
+};
 
 struct EffectExecutionResult
 {
     std::vector<HitResult> hits;
-
     std::vector<HealResult> heals;
+    std::vector<ShieldResult> shields;
 
     bool completed = true;
 };
